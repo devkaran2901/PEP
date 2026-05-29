@@ -1,0 +1,103 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+class Solution {
+public:
+    vector<string> names;
+    vector<long long> debt;
+
+    int bestCnt = INT_MAX;
+    vector<array<long long, 3>> bestPath;
+    vector<array<long long, 3>> currPath;
+
+    int dfs(int start) {
+        while (start < debt.size() && debt[start] == 0)
+            start++;
+
+        if (start == debt.size()) {
+            if ((int)currPath.size() < bestCnt) {
+                bestCnt = currPath.size();
+                bestPath = currPath;
+            }
+            return 0;
+        }
+
+        int ans = INT_MAX;
+
+        for (int i = start + 1; i < debt.size(); i++) {
+            if (debt[start] * debt[i] < 0) {
+
+                long long oldI = debt[i];
+
+                long long amount =
+                    min(abs(debt[start]), abs(debt[i]));
+
+                if (debt[start] < 0) {
+                    // start pays i
+                    currPath.push_back(
+                        {(long long)start, (long long)i, amount});
+                } else {
+                    // i pays start
+                    currPath.push_back(
+                        {(long long)i, (long long)start, amount});
+                }
+
+                debt[i] += debt[start];
+
+                ans = min(ans, 1 + dfs(start + 1));
+
+                debt[i] = oldI;
+                currPath.pop_back();
+
+                // pruning
+                if (oldI + debt[start] == 0)
+                    break;
+            }
+        }
+
+        return ans;
+    }
+
+    vector<vector<string>> minimizeCashFlow(
+        vector<vector<string>>& transactions
+    ) {
+        unordered_map<string, long long> balance;
+
+        for (auto &t : transactions) {
+            string from = t[0];
+            string to   = t[1];
+            long long amt = stoll(t[2]);
+
+            balance[from] -= amt;
+            balance[to]   += amt;
+        }
+
+        names.clear();
+        debt.clear();
+
+        for (auto &p : balance) {
+            if (p.second != 0) {
+                names.push_back(p.first);
+                debt.push_back(p.second);
+            }
+        }
+
+        dfs(0);
+
+        vector<vector<string>> result;
+
+        for (auto &tr : bestPath) {
+            long long from = tr[0];
+            long long to   = tr[1];
+            long long amt  = tr[2];
+
+            result.push_back({
+                names[from],
+                names[to],
+                to_string(amt)
+            });
+        }
+
+        return result;
+    }
+};
